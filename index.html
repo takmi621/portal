@@ -116,6 +116,17 @@ iframe{width:100%;height:320px;border:none;border-radius:12px;background:rgba(25
   </div>
 
 
+
+  <section class="glass">
+    <h2>ボード（メモ・サマリー）</h2>
+    <div id="boardlist"></div>
+    <div class="addtodo" style="margin-top:10px">
+      <input id="boardtitle" placeholder="タイトル" style="flex:1;min-width:120px">
+      <input id="boardbody" placeholder="内容" style="flex:2;min-width:160px">
+      <button id="boardadd" type="button">追加</button>
+    </div>
+  </section>
+
   <section class="glass">
     <h2>リンク集</h2>
     <div class="links">
@@ -192,6 +203,7 @@ async function saveCloud(){
   try{
     const payload = {
       todos,
+      board: window.__getBoard ? window.__getBoard() : [],
       assetNow: Number(localStorage.getItem('tak-portal-asset') || 7210000),
       updatedAt: new Date().toISOString(),
     };
@@ -345,6 +357,43 @@ async function weatherAt(lat,lon,label){
   }
   document.getElementById('market').innerHTML=out.join('<br>');
 })();
+
+// ボード（メモ・サマリー）Firestore同期
+let boardItems = JSON.parse(localStorage.getItem('tak-portal-board') || '[]');
+function renderBoard(){
+  const el=document.getElementById('boardlist');
+  if(!boardItems.length){ el.innerHTML='<div class="small">まだ何もないよ。追加してみて。</div>'; return; }
+  el.innerHTML=boardItems.map((b,i)=>`
+    <div style="border-top:1px solid rgba(47,143,232,.25);padding:10px 0">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>${b.title}</b>
+        <button data-board-del="${i}" style="background:none;border:none;color:#c0392b;cursor:pointer;font-family:inherit">削除</button>
+      </div>
+      <div class="small" style="font-size:14px;white-space:pre-wrap">${b.body}</div>
+      <div class="small">${b.date||''}</div>
+    </div>`).join('');
+  el.querySelectorAll('[data-board-del]').forEach(btn=>btn.onclick=()=>{
+    boardItems.splice(Number(btn.dataset.boardDel),1);
+    saveBoard(); renderBoard();
+  });
+}
+function saveBoard(){
+  localStorage.setItem('tak-portal-board', JSON.stringify(boardItems));
+  if(window.__saveCloud) window.__saveCloud();
+}
+document.getElementById('boardadd').onclick=()=>{
+  const t=document.getElementById('boardtitle').value.trim();
+  const b=document.getElementById('boardbody').value.trim();
+  if(!t && !b) return;
+  boardItems.unshift({title:t||'（無題）', body:b, date:new Date().toLocaleDateString('ja-JP')});
+  document.getElementById('boardtitle').value='';
+  document.getElementById('boardbody').value='';
+  saveBoard(); renderBoard();
+};
+renderBoard();
+window.__setBoard=(items)=>{ boardItems=items; localStorage.setItem('tak-portal-board',JSON.stringify(items)); renderBoard(); };
+window.__getBoard=()=>boardItems;
+
 </script>
 </body>
 </html>
