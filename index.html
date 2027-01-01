@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tak Portal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#123;background-size:cover;background-position:center;background-attachment:fixed;min-height:100vh;padding:28px 20px}
+.wrap{max-width:1150px;margin:0 auto}
+.glass{background:rgba(210,235,255,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.65);border-radius:18px;padding:18px;box-shadow:0 8px 32px rgba(30,80,140,.18)}
+.top{display:flex;gap:18px;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap}
+.clockbox{display:flex;gap:18px;align-items:center}
+#digital{font-size:52px;font-weight:700;letter-spacing:1px}
+#date{font-size:16px;opacity:.85}
+canvas#analog{width:110px;height:110px}
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search select,.search input{border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.75);border-radius:12px;padding:13px 15px;font-size:16px;font-family:inherit;outline:none}
+.search input{flex:1}
+.search button{background:#2f8fe8;color:#fff;border:none;border-radius:12px;padding:13px 22px;font-size:15px;cursor:pointer;font-family:inherit}
+.assetbar{height:8px;background:rgba(255,255,255,.55);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.assetbar>div{height:100%;background:linear-gradient(90deg,#2f8fe8,#27c2a5);width:0%}
+.assetlabel{font-size:13px;margin-bottom:20px;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:18px}
+h2{font-size:15px;margin-bottom:12px;opacity:.85}
+.big{font-size:32px;font-weight:700}
+.small{font-size:13px;opacity:.8;line-height:1.7}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.8);border-radius:11px;padding:10px 14px;color:#123;text-decoration:none;font-size:14px}
+.links a:hover{background:#fff}
+.todoitem{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.5);font-size:14px}
+.todoitem:last-child{border-bottom:none}
+.due{margin-left:auto;font-size:12px;white-space:nowrap;opacity:.85}
+.done{text-decoration:line-through;opacity:.55}
+.addtodo{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.addtodo input{border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.8);border-radius:9px;padding:8px 10px;font-family:inherit}
+.addtodo button{background:#2f8fe8;color:#fff;border:none;border-radius:9px;padding:8px 14px;cursor:pointer;font-family:inherit}
+section{margin-bottom:18px}
+.market{font-size:15px;line-height:2}
+.up{color:#c0392b;font-weight:700}.down{color:#2471a3;font-weight:700}
+iframe{width:100%;height:320px;border:none;border-radius:12px;background:rgba(255,255,255,.6)}
+</style>
+</head>
+<body>
+
+<div id="login" class="glass" style="max-width:420px;margin:12vh auto;text-align:center;display:none">
+  <h1 style="margin-bottom:12px">Tak Portal</h1>
+  <p class="small" style="margin-bottom:18px">ログインしてください</p>
+  <button id="loginbtn" style="background:#2f8fe8;color:#fff;border:none;border-radius:12px;padding:13px 26px;font-size:16px;cursor:pointer;font-family:inherit">Googleでログイン</button>
+</div>
+<div id="app" style="display:none">
+<div class="wrap">
+  <div class="glass top">
+    <div class="clockbox">
+      <canvas id="analog" width="220" height="220"></canvas>
+      <div><div id="digital">--:--:--</div><div id="date"></div></div>
+    </div>
+    <div class="small" id="weather">天気を取得中…</div>
+  </div>
+
+  <form class="search" id="searchform">
+    <select id="engine">
+      <option value="https://www.google.com/search?q=">Google</option>
+      <option value="https://www.youtube.com/results?search_query=">YouTube</option>
+      <option value="https://ja.wikipedia.org/w/index.php?search=">Wikipedia</option>
+      <option value="https://search.yahoo.co.jp/search?p=">Yahoo!</option>
+    </select>
+    <input id="q" type="text" placeholder="検索" autofocus>
+    <button type="submit">検索</button>
+  </form>
+  <div class="assetbar"><div id="assetfill"></div></div>
+  <div class="assetlabel" id="assetlabel">資産目標850万円まで --%</div>
+
+  <div class="grid" id="countdowns"></div>
+
+  <div class="grid">
+    <div class="glass">
+      <h2>ToDo（期限順）</h2>
+      <div id="todolist"></div>
+      <div class="addtodo">
+        <input id="todotext" placeholder="やること" style="flex:1;min-width:140px">
+        <input id="tododue" type="date">
+        <button id="todoadd" type="button">追加</button>
+      </div>
+    </div>
+    <div class="glass">
+      <h2>マーケット</h2>
+      <div class="market" id="market">取得中…</div>
+      <div class="small">ドル円・日経平均・TOPIX（遅延あり）。保有銘柄の平均値動きは下のリンクから確認。</div>
+    </div>
+
+    <div class="glass">
+      <h2>保有銘柄（マネーフォワードME・2026/12/31取得）</h2>
+      <div class="small" style="font-size:14px" id="holdings"></div>
+      <div class="small">評価額順・上位10銘柄。日々の値動きはマネフォ／楽天証券で確認。</div>
+    </div>
+    <div class="glass">
+      <h2>2027年の目標</h2>
+      <div class="small" style="font-size:14px">
+        就活：エントリー30社＋綿密な企業研究<br>
+        大学：GPA 3.7〜3.8<br>
+        資産：年末総資産850万円<br>
+        生活：睡眠リズムを整える<br>
+        資格：1/8 TOEIC結果を見て決定
+      </div>
+    </div>
+  </div>
+
+  <section class="glass">
+    <h2>予定</h2>
+    <iframe src="https://calendar.google.com/calendar/embed?src=takutaku.0621.h2o%40gmail.com&ctz=Asia%2FTokyo&mode=AGENDA&showTitle=0&showPrint=0&showTabs=0&showCalendars=0" loading="lazy"></iframe>
+    <div class="small">表示されない場合はGoogleにログインした状態で開いてください。</div>
+  </section>
+
+  <section class="glass">
+    <h2>リンク集</h2>
+    <div class="links">
+      <a href="https://www.onecareer.jp/">ワンキャリア</a>
+      <a href="https://job.mynavi.jp/29/">マイナビ2029</a>
+      <a href="https://job.rikunabi.com/2029/">リクナビ2029</a>
+      <a href="https://www.openwork.jp/">OpenWork</a>
+      <a href="https://gaishishukatsu.com/">外資就活</a>
+      <a href="https://www.rakuten-sec.co.jp/">楽天証券</a>
+      <a href="https://moneyforward.com/">マネーフォワードME</a>
+      <a href="https://finance.yahoo.co.jp/">Yahoo!ファイナンス</a>
+      <a href="https://www.nihon-u.ac.jp/">日本大学</a>
+      <a href="https://mail.google.com/">Gmail</a>
+      <a href="https://calendar.google.com/">Googleカレンダー</a>
+      <a href="https://github.com/">GitHub</a>
+    </div>
+  </section>
+</div></div>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDsuhWBp8qHhe256oIR1ObYbmPDLnDAdI8",
+  authDomain: "taku-portal.firebaseapp.com",
+  projectId: "taku-portal",
+  storageBucket: "taku-portal.firebasestorage.app",
+  messagingSenderId: "687871225999",
+  appId: "1:687871225999:web:44327630b1cc8fa99900fa",
+  measurementId: "G-L4QQBEXLVW"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+let currentUser = null;
+
+document.getElementById('loginbtn').onclick = () =>
+  signInWithPopup(auth, new GoogleAuthProvider()).catch(e => alert('ログイン失敗: ' + e.message));
+
+onAuthStateChanged(auth, async user => {
+  currentUser = user;
+  document.getElementById('login').style.display = user ? 'none' : 'block';
+  document.getElementById('app').style.display = user ? 'block' : 'none';
+  if (user) await loadCloud();
+});
+
+// Firestore同期（ToDo・資産現在値・保有銘柄）
+async function loadCloud(){
+  try{
+    const snap = await getDoc(doc(db, 'users', currentUser.uid));
+    if (snap.exists()){
+      const d = snap.data();
+      if (Array.isArray(d.todos)) { todos = d.todos; saveTodos(false); renderTodos(); }
+      if (d.assetNow) { localStorage.setItem('tak-portal-asset', d.assetNow); renderAsset(); }
+      if (Array.isArray(d.holdings)) renderHoldings(d.holdings, d.holdingsDate);
+    }
+  }catch(e){ console.warn('Firestore読み込み失敗', e); }
+}
+async function saveCloud(){
+  if (!currentUser) return;
+  try{
+    await setDoc(doc(db, 'users', currentUser.uid), {
+      todos,
+      assetNow: Number(localStorage.getItem('tak-portal-asset') || 7210000),
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
+  }catch(e){ console.warn('Firestore保存失敗', e); }
+}
+window.__saveCloud = saveCloud;
+
+// 日替わり背景（Unsplash Source代替：picsum.photosを日付シードで）
+const seed=new Date().toISOString().slice(0,10);
+document.body.style.backgroundImage=`linear-gradient(rgba(190,225,255,.35),rgba(190,225,255,.35)),url(background.webp)`;
+
+// 時計
+function tick(){
+  const n=new Date();
+  document.getElementById('digital').textContent=n.toLocaleTimeString('ja-JP',{hour12:false});
+  document.getElementById('date').textContent=n.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  const c=document.getElementById('analog').getContext('2d');
+  c.clearRect(0,0,220,220);
+  c.beginPath();c.arc(110,110,102,0,Math.PI*2);
+  c.fillStyle='rgba(255,255,255,.65)';c.fill();
+  c.strokeStyle='rgba(40,110,180,.6)';c.lineWidth=3;c.stroke();
+  for(let i=0;i<12;i++){const a=i*Math.PI/6;
+    c.beginPath();c.moveTo(110+Math.sin(a)*88,110-Math.cos(a)*88);c.lineTo(110+Math.sin(a)*98,110-Math.cos(a)*98);
+    c.strokeStyle='#2f6fae';c.lineWidth=3;c.stroke();}
+  const hand=(ang,len,w,col)=>{c.beginPath();c.moveTo(110,110);c.lineTo(110+Math.sin(ang)*len,110-Math.cos(ang)*len);c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.stroke();};
+  hand(((n.getHours()%12)+n.getMinutes()/60)*Math.PI/6,55,7,'#123');
+  hand((n.getMinutes()+n.getSeconds()/60)*Math.PI/30,80,5,'#123');
+  hand(n.getSeconds()*Math.PI/30,90,2,'#e84a6f');
+}
+tick();setInterval(tick,1000);
+
+// 検索
+document.getElementById('searchform').addEventListener('submit',e=>{
+  e.preventDefault();
+  const q=document.getElementById('q').value.trim();
+  if(q)location.href=document.getElementById('engine').value+encodeURIComponent(q);
+});
+
+// 資産進捗（%のみ表示。現在値はlocalStorage、初期値721万円/850万円）
+function renderAsset(){
+  const assetNow=Number(localStorage.getItem('tak-portal-asset')||7210000);
+  const pct=Math.min(100,assetNow/8500000*100);
+  document.getElementById('assetfill').style.width=pct.toFixed(1)+'%';
+  document.getElementById('assetlabel').textContent=`資産目標850万円まで ${pct.toFixed(1)}%`;
+}
+renderAsset();
+
+// カウントダウン
+const events=[
+  {name:'TOEIC結果発表',date:'2027-01-08'},
+  {name:'ダイヤモンドLIVEセミナー',date:'2027-01-16'},
+  {name:'国際政治学レポート締切',date:'2027-01-17'},
+  {name:'貿易実務検定B級',date:'2027-03-14'},
+  {name:'HSK新3級',date:'2027-06-13'},
+  {name:'HSK新4級',date:'2027-12-11'},
+];
+const t=new Date();const today=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+document.getElementById('countdowns').innerHTML=events.map(e=>{
+  const diff=Math.round((new Date(e.date+'T00:00:00')-today)/86400000);
+  return `<div class="glass"><h2>${e.name}（${e.date}）</h2><div class="big">${diff>0?diff+'日後':diff===0?'今日':'終了'}</div></div>`;
+}).join('');
+
+// ToDo（期限ソート・localStorage保存）
+let todos=JSON.parse(localStorage.getItem('tak-portal-todos')||'null');
+if(!todos){todos=[
+  {text:'TOEIC結果確認・資格目標決定',due:'2027-01-08',done:false},
+  {text:'振り返り課題提出（授業開始時）',due:'2027-01-14',done:false},
+  {text:'全世界株30万円 第1回購入',due:'2027-01-15',done:false},
+  {text:'ダイヤモンドLIVEセミナー',due:'2027-01-16',done:false},
+  {text:'国際政治学レポート提出 23:59',due:'2027-01-17',done:false},
+  {text:'貿易実務検定B級 申込（3/1正午締切）',due:'2027-03-01',done:false},
+];}
+function saveTodos(cloud=true){localStorage.setItem('tak-portal-todos',JSON.stringify(todos));if(cloud&&window.__saveCloud)window.__saveCloud();}
+function renderTodos(){
+  const sorted=[...todos].sort((a,b)=>(a.done-b.done)||((a.due||'9999')<(b.due||'9999')?-1:1));
+  document.getElementById('todolist').innerHTML=sorted.map(x=>{
+    const i=todos.indexOf(x);
+    return `<div class="todoitem"><input type="checkbox" ${x.done?'checked':''} onchange="toggleTodo(${i})"><span class="${x.done?'done':''}">${x.text}</span><span class="due">${x.due||''}</span><button onclick="delTodo(${i})" style="border:none;background:none;cursor:pointer">×</button></div>`;
+  }).join('')||'<div class="small">ToDoなし</div>';
+}
+window.toggleTodo=i=>{todos[i].done=!todos[i].done;saveTodos();renderTodos();};
+window.delTodo=i=>{todos.splice(i,1);saveTodos();renderTodos();};
+document.getElementById('todoadd').onclick=()=>{
+  const text=document.getElementById('todotext').value.trim();
+  if(!text)return;
+  todos.push({text,due:document.getElementById('tododue').value,done:false});
+  document.getElementById('todotext').value='';
+  saveTodos();renderTodos();
+};
+saveTodos();renderTodos();
+
+
+// 保有銘柄（マネーフォワードMEから取得した評価額。更新はチャットで依頼）
+const holdings=[
+  ['APPIERGROUP',2184000],['ソニーフィナンシャルグループ',462300],['カバー',378000],
+  ['eMAXIS Slim 全世界株式',207146],['フリュー',187900],['クラレ',177400],
+  ['NF日経高配当50',173856],['日本M&AセンターHD',128980],['三井住友トラストG',99150],
+  ['iシェアーズ・コアJリート',98604],
+];
+function renderHoldings(list, dateLabel){
+  const total=list.reduce((a,x)=>a+x[1],0);
+  document.getElementById('holdings').innerHTML=list.map(([n,v])=>
+    `${n} <b>${(v/total*100).toFixed(1)}%</b>`).join('<br>');
+}
+renderHoldings(holdings);
+
+// 天気（Open-Meteo、さいたま市＋東京23区。現在地が遠い場合は現在地も追加）
+async function weatherAt(lat,lon,label){
+  const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=1`);
+  const d=await r.json();
+  const codes={0:'快晴',1:'晴れ',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'霧雨',53:'霧雨',55:'霧雨',61:'雨',63:'雨',65:'大雨',71:'雪',73:'雪',75:'大雪',80:'にわか雨',81:'にわか雨',82:'激しいにわか雨',95:'雷雨'};
+  return `${label}：${codes[d.current.weather_code]||''} ${Math.round(d.current.temperature_2m)}℃（最高${Math.round(d.daily.temperature_2m_max[0])}℃／最低${Math.round(d.daily.temperature_2m_min[0])}℃・降水確率${d.daily.precipitation_probability_max[0]}%）`;
+}
+(async()=>{
+  const lines=[];
+  try{lines.push(await weatherAt(35.8617,139.6455,'さいたま市'));}catch(e){}
+  try{lines.push(await weatherAt(35.6895,139.6917,'東京23区'));}catch(e){}
+  document.getElementById('weather').innerHTML=lines.join('<br>')||'天気を取得できませんでした';
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(async p=>{
+      const {latitude:la,longitude:lo}=p.coords;
+      const dist=Math.hypot(la-35.86,lo-139.65);
+      if(dist>0.7){ // さいたま・東京から遠い場合のみ現在地を追加
+        try{lines.push(await weatherAt(la,lo,'現在地'));
+        document.getElementById('weather').innerHTML=lines.join('<br>');}catch(e){}
+      }
+    },()=>{});
+  }
+})();
+
+// マーケット（ドル円：Frankfurter、日経平均・TOPIX：Yahoo Finance chart API）
+(async()=>{
+  const out=[];
+  try{
+    const r=await fetch('https://api.frankfurter.app/latest?from=USD&to=JPY');
+    const d=await r.json();
+    out.push(`ドル円 <b>${d.rates.JPY.toFixed(2)}</b> 円`);
+  }catch(e){out.push('ドル円 取得不可');}
+  for(const [sym,label] of [['%5EN225','日経平均'],['1306.T','TOPIX連動ETF(1306)']]){
+    try{
+      const r=await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?range=1d&interval=1d`);
+      const d=await r.json();
+      const m=d.chart.result[0].meta;
+      const chg=(m.regularMarketPrice-m.chartPreviousClose)/m.chartPreviousClose*100;
+      const cls=chg>=0?'up':'down';
+      out.push(`${label} <b>${m.regularMarketPrice.toLocaleString('ja-JP',{maximumFractionDigits:2})}</b> <span class="${cls}">${chg>=0?'+':''}${chg.toFixed(2)}%</span>`);
+    }catch(e){out.push(`${label} 取得不可（リンク集から確認）`);}
+  }
+  document.getElementById('market').innerHTML=out.join('<br>');
+})();
+</script>
+</body>
+</html>
