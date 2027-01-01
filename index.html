@@ -387,6 +387,13 @@ document.getElementById('boardadd').onclick=()=>{
   saveBoard(); renderBoard();
 };
 renderBoard();
+fetch('board-feed.json').then(r=>r.json()).then(d=>{
+  if(Array.isArray(d.items)){
+    const feed=d.items.map(x=>({...x,_feed:true}));
+    boardItems=[...feed, ...boardItems.filter(b=>!b._feed)];
+    renderBoard();
+  }
+}).catch(()=>{});
 window.__setBoard=(items)=>{ boardItems=items; localStorage.setItem('tak-portal-board',JSON.stringify(items)); renderBoard(); };
 window.__getBoard=()=>boardItems;
 
