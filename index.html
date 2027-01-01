@@ -154,6 +154,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 let currentUser = null;
+let cloudHasHoldings = false;
 
 const ALLOWED_EMAILS = ["tak.ok621@gmail.com", "takutaku.0621.h2o@gmail.com", "rmta25045@g.nihon-u.ac.jp"];
 
@@ -181,18 +182,22 @@ async function loadCloud(){
       const d = snap.data();
       if (Array.isArray(d.todos)) { todos = d.todos; saveTodos(false); renderTodos(); }
       if (d.assetNow) { localStorage.setItem('tak-portal-asset', d.assetNow); renderAsset(); }
-      if (Array.isArray(d.holdings)) renderHoldings(d.holdings, d.holdingsDate);
+      if (Array.isArray(d.holdings)) { cloudHasHoldings = true; renderHoldings(d.holdings, d.holdingsDate); }
     }
+    if (!cloudHasHoldings) await saveCloud(); // 初回だけ保有銘柄をFirestoreへ移す
   }catch(e){ console.warn('Firestore読み込み失敗', e); }
 }
 async function saveCloud(){
   if (!currentUser) return;
   try{
-    await setDoc(doc(db, 'users', currentUser.uid), {
+    const payload = {
       todos,
       assetNow: Number(localStorage.getItem('tak-portal-asset') || 7210000),
       updatedAt: new Date().toISOString(),
-    }, { merge: true });
+    };
+    if (!cloudHasHoldings) { payload.holdings = holdings; payload.holdingsDate = '2026-12-31'; }
+    await setDoc(doc(db, 'users', currentUser.uid), payload, { merge: true });
+    if (payload.holdings) cloudHasHoldings = true;
   }catch(e){ console.warn('Firestore保存失敗', e); }
 }
 window.__saveCloud = saveCloud;
