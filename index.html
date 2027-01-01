@@ -300,18 +300,13 @@ saveTodos();renderTodos();
 
 
 // 保有銘柄（マネーフォワードMEから取得した評価額。更新はチャットで依頼）
-const holdings=[
-  ['APPIERGROUP',2184000],['ソニーフィナンシャルグループ',462300],['カバー',378000],
-  ['eMAXIS Slim 全世界株式',207146],['フリュー',187900],['クラレ',177400],
-  ['NF日経高配当50',173856],['日本M&AセンターHD',128980],['三井住友トラストG',99150],
-  ['iシェアーズ・コアJリート',98604],
-];
+const holdings=[];
 function renderHoldings(list, dateLabel){
   const total=list.reduce((a,x)=>a+x[1],0);
   document.getElementById('holdings').innerHTML=list.map(([n,v])=>
     `${n} <b>${(v/total*100).toFixed(1)}%</b>`).join('<br>');
 }
-renderHoldings(holdings);
+if(holdings.length) renderHoldings(holdings);
 
 // 天気（Open-Meteo、さいたま市＋東京23区。現在地が遠い場合は現在地も追加）
 async function weatherAt(lat,lon,label){
