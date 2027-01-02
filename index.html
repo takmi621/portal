@@ -177,6 +177,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 let currentUser = null;
 let cloudHasHoldings = false;
+let cloudLoaded = false;
 
 const ALLOWED_EMAILS = ["tak.ok621@gmail.com", "takutaku.0621.h2o@gmail.com", "rmta25045@g.nihon-u.ac.jp"];
 
@@ -207,11 +208,12 @@ async function loadCloud(){
       if (Array.isArray(d.holdings)) { cloudHasHoldings = true; renderHoldings(d.holdings, d.holdingsDate); }
       if (Array.isArray(d.board) && window.__setBoard) window.__setBoard(d.board);
     }
+    cloudLoaded = true;
     if (!cloudHasHoldings) await saveCloud(); // 初回だけ保有銘柄をFirestoreへ移す
   }catch(e){ console.warn('Firestore読み込み失敗', e); }
 }
 async function saveCloud(){
-  if (!currentUser) return;
+  if (!currentUser || !cloudLoaded) return;
   try{
     const payload = {
       todos,
